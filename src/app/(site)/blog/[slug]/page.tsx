@@ -7,7 +7,7 @@ import PostToc from "@/components/blog/PostToc";
 import ShareButtons from "@/components/blog/ShareButtons";
 import Reveal from "@/components/Reveal";
 import Faq from "@/components/sections/Faq";
-import { contact } from "@/lib/content";
+import { contact, social } from "@/lib/content";
 import { formatDate, getPostBySlug, getPublishedPosts } from "@/lib/posts";
 import { posts as legacyPosts } from "@/lib/blog";
 import { schemaPublisher, site } from "@/lib/site";
@@ -53,25 +53,38 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   if (!post) notFound();
   const url = `${site.url}/blog/${post.slug}`;
 
-  const jsonLd: Record<string, unknown>[] = [
+  // One connected @graph: the post, its author and the Organization share @ids so search and AI
+  // engines read them as one entity set.
+  const orgId = `${site.url}/#organization`;
+  const graph: Record<string, unknown>[] = [
     {
-      "@context": "https://schema.org",
       "@type": "BlogPosting",
+      "@id": `${url}#blogposting`,
+      mainEntityOfPage: { "@type": "WebPage", "@id": url },
       headline: post.title,
       description: post.seo.metaDescription || post.excerpt,
-      image: abs(post.image.src),
+      image: { "@type": "ImageObject", url: abs(post.image.src) },
       datePublished: post.date,
       dateModified: post.updated,
       url,
-      mainEntityOfPage: url,
       articleSection: post.category,
       keywords: [post.seo.focusKeyword, ...post.tags.map((t) => t.name)].filter(Boolean).join(", ") || undefined,
       timeRequired: `PT${post.readingMinutes}M`,
-      author: post.author ? { "@type": "Person", name: post.author.name, jobTitle: post.author.role || undefined } : { "@type": "Organization", name: site.name, url: site.url },
-      publisher: schemaPublisher,
+      inLanguage: "en-US",
+      author: post.author
+        ? { "@type": "Person", name: post.author.name, jobTitle: post.author.role || undefined, worksFor: { "@id": orgId }, url: `${site.url}/about-hedge-wealth-capital` }
+        : { "@id": orgId },
+      publisher: { "@id": orgId },
+      isPartOf: { "@type": "Blog", "@id": `${site.url}/blog`, name: `${site.name} Blog` },
     },
     {
-      "@context": "https://schema.org",
+      ...schemaPublisher,
+      telephone: `+1-${contact.phone.replace(/^1-/, "")}`,
+      email: contact.email,
+      address: { "@type": "PostalAddress", streetAddress: "1017 Turnpike St., Suite 31", addressLocality: "Canton", addressRegion: "MA", postalCode: "02021", addressCountry: "US" },
+      sameAs: social.map((s) => s.href),
+    },
+    {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: site.url },
@@ -81,12 +94,12 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
     },
   ];
   if (post.faqs.length) {
-    jsonLd.push({
-      "@context": "https://schema.org",
+    graph.push({
       "@type": "FAQPage",
       mainEntity: post.faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
     });
   }
+  const jsonLd = { "@context": "https://schema.org", "@graph": graph };
 
   return (
     <>
