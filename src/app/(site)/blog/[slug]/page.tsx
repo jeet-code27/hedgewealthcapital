@@ -56,6 +56,13 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   // One connected @graph: the post, its author and the Organization share @ids so search and AI
   // engines read them as one entity set.
   const orgId = `${site.url}/#organization`;
+  // Listicles: headings numbered "1. Name", "2. Name"... become an ItemList the post is "about".
+  const numbered: { n: number; name: string; id: string }[] = [];
+  for (const t of post.toc) {
+    const m = /^(\d+)\.\s+(.+)$/.exec(t.text);
+    if (m && Number(m[1]) === numbered.length + 1) numbered.push({ n: Number(m[1]), name: m[2], id: t.id });
+  }
+  const listId = numbered.length >= 3 ? `${url}#list` : null;
   const graph: Record<string, unknown>[] = [
     {
       "@type": "BlogPosting",
@@ -75,6 +82,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         ? { "@type": "Person", name: post.author.name, jobTitle: post.author.role || undefined, worksFor: { "@id": orgId }, url: `${site.url}/about-hedge-wealth-capital` }
         : { "@id": orgId },
       publisher: { "@id": orgId },
+      ...(listId ? { about: { "@id": listId } } : {}),
       isPartOf: { "@type": "Blog", "@id": `${site.url}/blog`, name: `${site.name} Blog` },
     },
     {
@@ -93,6 +101,16 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       ],
     },
   ];
+  if (listId) {
+    graph.push({
+      "@type": "ItemList",
+      "@id": listId,
+      name: post.title,
+      itemListOrder: "https://schema.org/ItemListOrderAscending",
+      numberOfItems: numbered.length,
+      itemListElement: numbered.map((i) => ({ "@type": "ListItem", position: i.n, name: i.name, url: `${url}#${i.id}` })),
+    });
+  }
   if (post.faqs.length) {
     graph.push({
       "@type": "FAQPage",
