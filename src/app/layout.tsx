@@ -20,6 +20,8 @@ const serifDisplay = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   applicationName: site.name,
+  // ChatGPT business profile ownership check; keep after verification.
+  other: { "business-profile-verification": "6AIW6aKHOf7OtitwPmbhql-2FbiUPayS9sMiKWkbLJY" },
   authors: [{ name: site.name, url: site.url }],
   creator: site.name,
   publisher: site.name,
