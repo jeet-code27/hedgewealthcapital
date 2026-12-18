@@ -220,7 +220,7 @@ export const faqs = [
 
 export const footer = {
   brand:
-    "Private money loans for real estate investors: fix & flip, ground-up construction, multifamily, and 30-year rental loans in all 50 states.",
+    "Private money lender for real estate investors since 2010: fix & flip, ground-up construction, multifamily and 30-year fixed DSCR rental loans in all 50 states.",
   disclosure:
     "Website information is for general informational purposes and is not a commitment to lend. Financing is subject to underwriting, eligibility, availability, and final documentation. Rates, fees, leverage, terms, and conditions vary by transaction. Examples and calculations are illustrative and do not guarantee approval, investment performance, or future financing.",
   legal: [
